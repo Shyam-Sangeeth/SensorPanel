@@ -6,7 +6,8 @@
 #   powershell -ExecutionPolicy Bypass -File tools\test-update-check.ps1 [-Version 0.9.0] [-SkipAutomatic]
 #
 # The test copy runs without administrator rights and uses the normal panel and settings, which are backed up and put
-# back afterwards. A running SensorPanel is closed first and started again at the end (an administrator prompt).
+# back afterwards. A running SensorPanel is closed first and started again at the end: through the Start with Windows
+# task if there is one (no prompt), otherwise App\ (an administrator prompt).
 # "Download and install" is never clicked: it would install SensorPanel into Program Files.
 param([string]$Version = '0.9.0', [switch]$SkipAutomatic)
 
@@ -99,9 +100,14 @@ finally {
         if (Test-Path "$backup\$file") { Copy-Item "$backup\$file" "$data\$file" -Force }
     }
     if ($wasRunning) {
-        $app = Join-Path $root 'App\SensorPanel.exe'
+        # The startup task starts the copy it was turned on from (usually the installed one), in the background with
+        # administrator rights and no prompt. Without the task, App\ is started (an administrator prompt).
         Write-Host 'Starting SensorPanel again...'
-        if (Test-Path $app) { Start-Process $app }
+        if (Get-ScheduledTask -TaskName SensorPanel -ErrorAction SilentlyContinue) { schtasks /Run /TN SensorPanel | Out-Null }
+        else {
+            $app = Join-Path $root 'App\SensorPanel.exe'
+            if (Test-Path $app) { Start-Process $app }
+        }
     }
 }
 if (-not $passed) { exit 1 }
