@@ -70,6 +70,9 @@ guide; read it before changing behaviour.
 - Close the running copy first (single instance), run the test copy (`--no-elevate` unless the test needs sensors or
   the startup task), then start the normal copy again.
 - To test drawing without the real screen, use the Picture file (PNG) display type writing to a scratch file.
+- `sensors.txt` (every sensor's key and value) and `fps.txt` (how each app's frames are seen) are only written while
+  **Write diagnostic files** is on (Settings tab, off by default; `WriteDiagnostics` in `settings.json`). Turn it on
+  in a test copy to read them; turning it off deletes them.
 - Tests that touch the startup task: export it first (`Export-ScheduledTask -TaskName SensorPanel`) and put it back
   with `schtasks /Create /TN SensorPanel /XML <file> /F`. `tools\test-startup-task.ps1` covers the task's update,
   crash restart and crash limit, and does this itself.

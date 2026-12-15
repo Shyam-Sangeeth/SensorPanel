@@ -112,7 +112,9 @@ public partial class App : Application
         var drivers = new List<Plugins.IDisplayDriver>(pluginDrivers);
         drivers.Insert(Math.Min(1, drivers.Count), new Display.MonitorDriver());
 
-        _sensors = new SensorHub { ReportPath = Path.Combine(PanelStore.Folder, "sensors.txt") };
+        // Diagnostic files are only written while the setting is on; files left from an earlier run with it on are removed.
+        if (!_settings.WriteDiagnostics) SensorHub.DeleteDiagnostics(PanelStore.Folder);
+        _sensors = new SensorHub { DiagnosticsFolder = _settings.WriteDiagnostics ? PanelStore.Folder : null };
         _engine = new PanelEngine(_sensors) { OutputEnabled = _settings.OutputEnabled, PreviewEnabled = false };
         // If the saved display type's plugin is missing, don't fall back to another display (it might take over a monitor).
         var driver = drivers.FirstOrDefault(d => d.Id == _settings.DisplayType);

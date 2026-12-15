@@ -99,6 +99,7 @@ public partial class MainWindow : Window
 
         OutputBox.IsChecked = settings.OutputEnabled;
         TrayBox.IsChecked = settings.ShowTrayIcon;
+        DiagnosticsBox.IsChecked = settings.WriteDiagnostics;
         StartupBox.IsChecked = SensorHub.IsAdministrator && StartupTask.IsEnabled;
         StartupBox.IsEnabled = SensorHub.IsAdministrator;
         if (!SensorHub.IsAdministrator) StartupBox.ToolTip = "Needs administrator rights (restart SensorPanel as administrator).";
@@ -916,6 +917,15 @@ public partial class MainWindow : Window
         ((App)Application.Current).SetTrayVisible(show);
         if (_settings.ShowTrayIcon == show) return;
         _settings.ShowTrayIcon = show;
+        _store.SaveSettings(_settings);
+    }
+
+    private void DiagnosticsBox_Changed(object sender, RoutedEventArgs e)
+    {
+        bool on = DiagnosticsBox.IsChecked == true;
+        if (_settings.WriteDiagnostics == on) return;
+        _settings.WriteDiagnostics = on;
+        _sensors.DiagnosticsFolder = on ? PanelStore.Folder : null;
         _store.SaveSettings(_settings);
     }
 

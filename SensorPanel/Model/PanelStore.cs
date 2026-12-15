@@ -9,6 +9,9 @@ public sealed class AppSettings
     public bool ShowTrayIcon { get; set; } = true;
     public bool CheckForUpdates { get; set; } = true;
 
+    /// <summary>Whether to keep sensors.txt and fps.txt up to date for troubleshooting (off: neither is written).</summary>
+    public bool WriteDiagnostics { get; set; }
+
     /// <summary>The chosen display type (a driver's ID; "ax206" is built in).</summary>
     public string DisplayType { get; set; } = "ax206";
 

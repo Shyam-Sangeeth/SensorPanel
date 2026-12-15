@@ -154,26 +154,65 @@ public sealed class SensorHub : IDisposable
         }
         if (changed) SensorsChanged?.Invoke();
 
+        // A change count rather than a flag, so turning the setting off and on again between two readings isn't missed.
+        // The count is read before the folder (the setter writes them the other way round), so a change made in between
+        // is seen again at the next reading.
+        int changes = Volatile.Read(ref _diagnosticsChanges);
+        bool settingChanged = changes != _diagnosticsSeen;
+        _diagnosticsSeen = changes;
+        string? folder = _diagnosticsFolder;
+        if (_writtenTo != null && folder != _writtenTo)
+            DeleteDiagnostics(_writtenTo); // again, in case a write was under way when the setter deleted them
+        _writtenTo = folder;
+        if (folder == null) return;
+        if (settingChanged) try { Directory.CreateDirectory(folder); } catch { }
+
         // A readable list of every sensor, for checking what's available (refreshed every minute).
-        if (ReportPath != null && (changed || Environment.TickCount64 - _lastReport > 60_000))
+        if (changed || settingChanged || Environment.TickCount64 - _lastReport > 60_000)
         {
             _lastReport = Environment.TickCount64;
-            WriteReport(ReportPath, hardware, sensors, values);
+            WriteReport(Path.Combine(folder, SensorsFile), hardware, sensors, values);
         }
 
         // Which apps are drawing frames, and how each is seen (fps.txt, every second).
-        if (ReportPath != null && _frames != null && Environment.TickCount64 - _lastFpsReport > 900)
+        if (_frames != null && Environment.TickCount64 - _lastFpsReport > 900)
         {
             _lastFpsReport = Environment.TickCount64;
-            try { File.WriteAllText(Path.Combine(Path.GetDirectoryName(ReportPath)!, "fps.txt"), _frames.Report()); } catch { }
+            try { File.WriteAllText(Path.Combine(folder, FpsFile), _frames.Report()); } catch { }
         }
     }
 
-    /// <summary>Where to write the sensor list (sensors.txt), or null for none.</summary>
-    public string? ReportPath { get; set; }
+    private const string SensorsFile = "sensors.txt", FpsFile = "fps.txt";
 
+    private volatile string? _diagnosticsFolder;
+    private int _diagnosticsChanges;
+    private int _diagnosticsSeen; // only used on the sensor thread
+    private string? _writtenTo; // only used on the sensor thread
     private long _lastReport;
     private long _lastFpsReport;
+
+    /// <summary>
+    /// Where to keep sensors.txt and fps.txt for troubleshooting (the "Write diagnostic files" setting), or null for
+    /// neither. Turning it off deletes the files at once; turning it on writes sensors.txt at the next sensor reading.
+    /// </summary>
+    public string? DiagnosticsFolder
+    {
+        get => _diagnosticsFolder;
+        set
+        {
+            string? old = _diagnosticsFolder;
+            _diagnosticsFolder = value;
+            Interlocked.Increment(ref _diagnosticsChanges);
+            if (old != null && value == null) DeleteDiagnostics(old);
+        }
+    }
+
+    /// <summary>Removes the diagnostic files from <paramref name="folder"/>, if they're there.</summary>
+    public static void DeleteDiagnostics(string folder)
+    {
+        foreach (string name in new[] { SensorsFile, FpsFile })
+            try { File.Delete(Path.Combine(folder, name)); } catch { }
+    }
 
     private static void WriteReport(string path, List<HardwareSensor> hardware, List<SensorInfo> sensors, Dictionary<string, Reading> values)
     {

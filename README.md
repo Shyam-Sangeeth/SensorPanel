@@ -104,7 +104,8 @@ Changes save automatically to `%APPDATA%\SensorPanel` and show on the display st
 - **Display plugins**: what's installed, and a button to open the plugins folder.
 - **Panel file**: **Import…** opens a SensorPanel panel (`.sensorpanel`), an LCD backup (`.axlcd`) or an LCD settings
   file (`.ini`); **Export…** saves the panel and its pictures in one `.sensorpanel` file.
-- **General**: show on display, [start with Windows](#start-with-windows), show tray icon, exit.
+- **General**: show on display, [start with Windows](#start-with-windows), show tray icon,
+  [write diagnostic files](#troubleshooting), exit.
 
 ### Start with Windows
 
@@ -161,11 +162,6 @@ to open the window.
 - Imported panels name sensors by ID (e.g. `TCPU`, `PGPU1`); they're matched to this PC's sensors automatically and
   shown as "Matched automatically" in the sensor list. Pick another sensor to override a match.
 
-For troubleshooting, `%APPDATA%\SensorPanel\sensors.txt` lists every sensor with its value (every minute) and `fps.txt`
-shows which apps are drawing frames and how they're counted (every second). Unexpected errors go to `errors.log`. If
-SensorPanel closes by itself, Windows records why in Event Viewer: **Windows Logs → Application**, an "Application
-Error" or ".NET Runtime" entry for SensorPanel.exe.
-
 ## Displays
 
 | Display type | What it's for |
@@ -197,6 +193,16 @@ rights, so only add ones you trust.
 `Plugins\ImageFile` is the simplest example; `Plugins\Ax206` drives real hardware. `Plugins\ImageFile\build.ps1`
 builds just that plugin into `App\plugins\ImageFile` (restart SensorPanel afterwards); a copy with your plugin's name
 does the same for yours.
+
+## Troubleshooting
+
+- Turn on **Write diagnostic files** (Settings tab) to keep two files up to date in `%APPDATA%\SensorPanel`:
+  `sensors.txt` lists every sensor with its value (every minute), and `fps.txt` shows which apps are drawing frames and
+  how they're counted (every second). It's off unless you turn it on, so SensorPanel doesn't rewrite these files every
+  second while it runs. Turning it off deletes both files.
+- Unexpected errors always go to `errors.log` in the same folder.
+- If SensorPanel closes by itself, Windows records why in Event Viewer: **Windows Logs → Application**, an
+  "Application Error" or ".NET Runtime" entry for SensorPanel.exe.
 
 ## The AX206 USB protocol
 
