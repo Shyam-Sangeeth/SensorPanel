@@ -135,7 +135,7 @@ public partial class MainWindow : Window
         };
         DpiChanged += (_, _) => UpdatePreviewScale();
         Loaded += (_, _) => UpdatePreviewScale();
-        Closed += (_, _) => Save();
+        Closed += (_, _) => SaveIfChanged();
     }
 
     // ---- frames from the engine ----------------------------------------------------------------------------
@@ -223,7 +223,7 @@ public partial class MainWindow : Window
         switch (BannerButton.Tag as string)
         {
             case "elevate":
-                Save();
+                SaveIfChanged();
                 ((App)Application.Current).Restart(elevated: true);
                 break;
 
@@ -256,7 +256,7 @@ public partial class MainWindow : Window
                 break;
 
             case "restart":
-                Save();
+                SaveIfChanged();
                 ((App)Application.Current).Restart(elevated: false);
                 break;
         }
@@ -431,6 +431,15 @@ public partial class MainWindow : Window
         _saveTimer.Stop();
         try { _store.Save(_layout); }
         catch (Exception ex) { ShowStatus("Couldn't save the panel: " + ex.Message); }
+    }
+
+    /// <summary>
+    /// Saves now if there's a change that isn't saved yet (a save is due, or an item is being dragged), e.g. when
+    /// exiting. Otherwise nothing is written.
+    /// </summary>
+    private void SaveIfChanged()
+    {
+        if (_saveTimer.IsEnabled || _dragging) Save();
     }
 
     // ---- toolbar -------------------------------------------------------------------------------------------
