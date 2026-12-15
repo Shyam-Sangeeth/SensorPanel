@@ -154,6 +154,17 @@ public partial class App : Application
         CreateTray();
         if (!e.Args.Contains("--minimized")) ShowWindow();
         CheckForUpdatesLater();
+        DeleteInstalledDownloadsLater();
+    }
+
+    /// <summary>
+    /// Deletes the installer of an update that's now installed. Not straight away: the installer starts SensorPanel as it
+    /// finishes and may still have the file open for a moment.
+    /// </summary>
+    private static async void DeleteInstalledDownloadsLater()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(30));
+        await Task.Run(Services.UpdateService.DeleteInstalledDownloads);
     }
 
     /// <summary>

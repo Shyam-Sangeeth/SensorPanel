@@ -86,7 +86,7 @@ public static class UpdateService
     /// <summary>Downloads the installer to a temp folder, reporting progress (0–1), and verifies it.</summary>
     public static async Task<string> DownloadAsync(UpdateInfo update, IProgress<double> progress, CancellationToken cancel = default)
     {
-        string folder = Path.Combine(Path.GetTempPath(), "SensorPanel", "update");
+        string folder = DownloadFolder;
         Directory.CreateDirectory(folder);
         string path = Path.Combine(folder, Path.GetFileName(update.InstallerName));
 
@@ -121,6 +121,33 @@ public static class UpdateService
             }
         }
         return path;
+    }
+
+    private static string DownloadFolder => Path.Combine(Path.GetTempPath(), "SensorPanel", "update");
+
+    /// <summary>
+    /// Deletes downloaded installers of this version or older: once the update is installed they aren't needed, and each
+    /// is about 60 MB. A newer one is left alone, as it may be about to be installed. One the installer still has open is
+    /// left for next time.
+    /// </summary>
+    public static void DeleteInstalledDownloads()
+    {
+        try
+        {
+            string folder = DownloadFolder;
+            if (!Directory.Exists(folder)) return;
+            foreach (string file in Directory.GetFiles(folder, "*.msi"))
+            {
+                // Installers are named like the release's asset, e.g. SensorPanel-1.1.3-x64.msi.
+                var match = System.Text.RegularExpressions.Regex.Match(Path.GetFileName(file), @"-(\d+\.\d+\.\d+)-");
+                if (match.Success && Version.Parse(match.Groups[1].Value) <= CurrentVersion)
+                    try { File.Delete(file); } catch { }
+            }
+            if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
+            string parent = Path.GetDirectoryName(folder)!;
+            if (!Directory.EnumerateFileSystemEntries(parent).Any()) Directory.Delete(parent);
+        }
+        catch { }
     }
 
     /// <summary>

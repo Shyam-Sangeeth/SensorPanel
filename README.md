@@ -135,7 +135,7 @@ The version, a link to this repository, and **updates**:
   the window is closed, a notification says so (also when the tray icon is hidden); clicking it opens the About tab.
 - The installer is checked against the release's SHA-256 checksum, runs with only a progress bar (no prompt, as
   SensorPanel already has administrator rights), and SensorPanel restarts on the new version with your panel and
-  settings kept.
+  settings kept. The downloaded installer is deleted about 30 seconds later.
 
 Closing the window keeps SensorPanel running. With the tray icon hidden, start SensorPanel again from the Start menu
 to open the window.
